@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrigLab Expo</title>
+<meta name="claude:search" content="A Grade 9 trigonometry project showcase with a working exemplar app. Visitors browse student project cards with scannable QR codes, then use TrigLab to solve triangles with the Law of Sines, find triangle area, and measure building heights from angles of elevation and depression. The triangle redraws live as inputs change and every answer shows step-by-step working, like a graphing calculator crossed with a science-fair board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#cfd2d6,#33363b);--acc:#ff4f00;--acc2:light-dark(#0d5bd7,#6ea8ff);--ok:light-dark(#0b7a3b,#4cd38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:500;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,6vw,52px)}h2{font-size:clamp(24px,4vw,34px)}h3{font-size:19px}
+a{color:var(--acc2)}
+header{background:#111214;color:#eceef0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+nav{display:flex;gap:6px;align-items:center;padding:12px 0;flex-wrap:wrap}
+nav .brand{font-weight:700;margin-inline-end:auto;font-size:18px;color:#eceef0;text-decoration:none}
+nav .brand b{color:var(--acc)}
+nav a.tab{color:#c9ccd1;text-decoration:none;padding:10px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+nav a.tab[aria-current=page]{background:var(--acc);color:#fff}
+button,.btn{font:inherit;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.pri,button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.view{display:none}.view.on{display:block}
+/* hero */
+.hero{background:#111214;color:#eceef0;padding:28px 0 40px}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
+.hero p{color:#b8bcc3;max-width:60ch;font-size:17px}
+.hero svg{width:100%;height:auto}
+@media(max-width:800px){.hero .grid{grid-template-columns:minmax(0,1fr)}}
+.qrbig{background:#fff;padding:14px;border-radius:14px;display:inline-grid;gap:6px;justify-items:center;color:#111}
+.qrbig img{width:180px;height:180px;image-rendering:pixelated}
+.qrbig small{font-size:13px}
+/* showcase */
+section{padding:36px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card .team{color:var(--mute);font-size:14px}
+.card .tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:light-dark(#f0f1f3,#2a2d31);color:var(--mute)}
+.card.ex{border-color:var(--acc);border-width:2px}
+.card .acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute)}
+/* overlay */
+#ov{position:fixed;inset:0;background:rgba(10,10,12,.86);display:none;place-items:center;z-index:9;padding:16px}
+#ov.on{display:grid}
+#ov .box{background:#fff;color:#111;border-radius:20px;padding:24px;text-align:center;max-width:min(92vw,520px);display:grid;gap:10px}
+#ov img{width:min(80vw,420px);height:auto;image-rendering:pixelated}
+#ov button{justify-self:center;background:#111;color:#fff;border-color:#111}
+/* app */
+.apphead{display:flex;flex-wrap:wrap;align-items:end;gap:12px;justify-content:space-between;padding-top:22px}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start;padding-bottom:40px}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stage svg{width:100%;height:auto;display:block}
+.inputs{display:grid;gap:14px}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:4px 10px;align-items:center}
+.fld label{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.fld label b{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+input[type=number],select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.result div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.result span{display:block;font-size:13px;color:var(--mute)}
+.result strong{font-size:20px;font-weight:500}
+.status{padding:10px 12px;border-radius:10px;background:light-dark(#fff1ea,#2b1a12);border-inline-start:4px solid var(--acc);margin:10px 0;font-size:15px}
+.status.ok{background:light-dark(#eaf7ef,#11251a);border-color:var(--ok)}
+ol.steps{margin:8px 0 0;padding-inline-start:22px;display:grid;gap:8px}
+ol.steps li{padding-inline-start:4px}
+.math{font-family:"Geist",system-ui;background:var(--bg);padding:2px 6px;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{min-height:40px;padding:6px 12px;font-size:14px}
+.sw{display:flex;gap:6px;margin:8px 0}
+footer{padding:24px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
+svg text{font-family:Geist,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<header><div class="wrap"><nav aria-label="Main">
+<a class="brand" href="#showcase">Trig<b>Lab</b> Expo</a>
+<a class="tab" href="#showcase" data-v="showcase">Showcase</a>
+<a class="tab" href="#app" data-v="app">Try TrigLab</a>
+<a class="tab" href="#about" data-v="about">About the unit</a>
+</nav></div></header>
+
+<!-- SHOWCASE -->
+<main>
+<div class="view on" id="v-showcase">
+<div class="hero"><div class="wrap grid">
+<div>
+<h1>Grade 9 builds apps that measure the world with trigonometry</h1>
+<p>Each team designed an interactive app that solves real problems with the Law of Sines, triangle area and angles of elevation. Scan a code to open any project on your phone.</p>
+<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="#app">Open the TrigLab exemplar</a><a class="btn" href="#projects" style="background:transparent;color:#eceef0;border-color:#555">See student projects</a></p>
+</div>
+<div style="display:grid;gap:16px;justify-items:center">
+<svg viewBox="0 0 420 250" role="img" aria-label="A student measures a tower's height with an angle of elevation">
+<line x1="0" y1="225" x2="420" y2="225" stroke="#555" stroke-width="2"/>
+<rect x="300" y="40" width="60" height="185" fill="#2a2d31" stroke="#777"/>
+<rect x="312" y="60" width="12" height="14" fill="#444"/><rect x="336" y="60" width="12" height="14" fill="#444"/><rect x="312" y="95" width="12" height="14" fill="#444"/><rect x="336" y="95" width="12" height="14" fill="#444"/><rect x="312" y="130" width="12" height="14" fill="#444"/><rect x="336" y="130" width="12" height="14" fill="#444"/><rect x="312" y="165" width="12" height="14" fill="#444"/><rect x="336" y="165" width="12" height="14" fill="#444"/>
+<circle cx="60" cy="168" r="9" fill="#eceef0"/><line x1="60" y1="177" x2="60" y2="205" stroke="#eceef0" stroke-width="4"/><line x1="60" y1="205" x2="50" y2="225" stroke="#eceef0" stroke-width="4"/><line x1="60" y1="205" x2="70" y2="225" stroke="#eceef0" stroke-width="4"/><line x1="60" y1="186" x2="74" y2="176" stroke="#eceef0" stroke-width="4"/>
+<line x1="66" y1="168" x2="300" y2="40" stroke="#ff4f00" stroke-width="3" stroke-dasharray="7 5"/>
+<line x1="66" y1="168" x2="300" y2="168" stroke="#888" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M126 168 A60 60 0 0 0 118.6 139.3" fill="none" stroke="#ff4f00" stroke-width="2.5"/>
+<text x="132" y="160" fill="#ff4f00" font-size="18" font-weight="700">θ</text>
+<text x="160" y="190" fill="#b8bcc3" font-size="14">d = distance</text>
+<text x="368" y="130" fill="#b8bcc3" font-size="14">h</text>
+<text x="150" y="86" fill="#eceef0" font-size="15" transform="rotate(-28.7 150 86)">line of sight</text>
+</svg>
+<div class="qrbig" id="mainqr"><img alt="QR code to open this page" id="mainqrimg"><small>Scan to open on your phone</small></div>
+</div>
+</div></div>
+
+<section id="projects"><div class="wrap">
+<h2>Student projects</h2>
+<p class="note" id="samplenote">The three student cards below are sample entries. They will be replaced with your students' real app links.</p>
+<div class="cards" id="cards"></div>
+</div></section>
+</div>
+
+<!-- APP -->
+<div class="view" id="v-app"><div class="wrap">
+<div class="apphead">
+<div><h2>TrigLab</h2><p class="note" style="margin:4px 0 0">Change any value and watch the triangle and the working update.</p></div>
+<div class="presets" id="presets"></div>
+</div>
+<div class="modes" role="group" aria-label="Mode" id="modes"></div>
+<div class="lab">
+<div class="panel stage"><svg id="fig" viewBox="0 0 600 400" role="img" aria-label="Live triangle drawing"></svg>
+<div class="sw" id="sw"></div>
+<div class="result" id="res"></div>
+</div>
+<div class="panel">
+<div class="inputs" id="inputs"></div>
+<div id="status"></div>
+<h3 style="margin-top:14px">Step-by-step</h3>
+<ol class="steps" id="steps"></ol>
+</div>
+</div>
+</div></div>
+
+<!-- ABOUT -->
+<div class="view" id="v-about"><div class="wrap"><section>
+<h2>About the unit</h2>
+<div class="cards">
+<div class="card"><h3>Goal</h3><p>Design and build a reactive app that helps people solve and understand real triangle problems.</p></div>
+<div class="card"><h3>Maths inside</h3><p>Lesson 9-6: angles of elevation and depression, area = ½ab sin C. Lesson 9-7: Law of Sines for AAS, ASA and the ambiguous SSA case.</p></div>
+<div class="card"><h3>Real-life link</h3><p>Students measure a real building or tree with a clinometer, then check the height with their own app.</p></div>
+<div class="card"><h3>Assessment</h3><p>MYP Design criteria A to D: inquiring and analysing, developing ideas, creating the solution, evaluating.</p></div>
+</div>
+<h3 style="margin-top:28px">How to make a clinometer</h3>
+<ol class="steps"><li>Tape a straw along the flat edge of a protractor.</li><li>Hang a string with a small weight from the centre hole.</li><li>Look at the top of the building through the straw.</li><li>Read where the string crosses the scale. Angle of elevation = 90° − reading (or the reading itself on a phone clinometer app).</li><li>Enter that angle, your distance from the building and your eye height in the Height mode of TrigLab.</li></ol>
+</section></div></div>
+</main>
+
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt"><div class="box"><h3 id="ovt"></h3><img id="ovimg" alt="QR code"><div class="note" id="ovurl" style="color:#555;overflow-wrap:anywhere"></div><button id="ovx">Close</button></div></div>
+
+<footer><div class="wrap">TrigLab Expo · MYP 5 Design · Grade 9. Angles in degrees, answers rounded to 2 decimal places.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const PAGE_URL = "https://aligorisameh.github.io/triglab/";
+
+/* ---------- projects (edit this list) ---------- */
+const PROJECTS = [
+ {title:"TrigLab (exemplar)",team:"Teacher model",desc:"Law of Sines solver with the ambiguous case, triangle area, and a building-height tool using a clinometer angle.",tags:["Law of Sines","Area","Elevation"],url:PAGE_URL+"#app",ex:true},
+ {title:"TowerScope",team:"Sample team A",desc:"Measures the school's minaret from three distances and compares the answers.",tags:["Elevation"],url:PAGE_URL+"#app",sample:true},
+ {title:"Ramp Ready",team:"Sample team B",desc:"Checks if a wheelchair ramp meets a safe angle and finds its length.",tags:["Depression","Right triangles"],url:PAGE_URL+"#app",sample:true},
+ {title:"Field Finder",team:"Sample team C",desc:"Finds the area of an irregular garden plot from two sides and an angle.",tags:["Area","Law of Sines"],url:PAGE_URL+"#app",sample:true}
+];
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const qrURL=(u)=>{try{const q=qrcode(0,'M');q.addData(u);q.make();return q.createDataURL(8,2)}catch(e){return ''}};
+
+function renderCards(){
+ $('cards').innerHTML=PROJECTS.map((p,i)=>`<article class="card${p.ex?' ex':''}">
+  <h3>${esc(p.title)}</h3><div class="team">${esc(p.team)}</div><p style="margin:0">${esc(p.desc)}</p>
+  <div class="tags">${p.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+  <div class="acts"><a class="btn pri" href="${/^https:\/\//.test(p.url)?esc(p.url):'#'}" target="_blank" rel="noopener">Open app</a><button data-qr="${i}">Show QR</button></div></article>`).join('');
+ $('samplenote').style.display=PROJECTS.some(p=>p.sample)?'':'none';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qr]');if(!b)return;const p=PROJECTS[+b.dataset.qr];
+ $('ovt').textContent=p.title;$('ovimg').src=qrURL(p.url);$('ovurl').textContent=p.url;$('ov').classList.add('on');$('ovx').focus()});
+$('ovx').onclick=()=>$('ov').classList.remove('on');
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')$('ov').classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').classList.remove('on')});
+
+/* ---------- router ---------- */
+function route(){const v=(location.hash||'#showcase').slice(1);const name=['app','about'].includes(v)?v:'showcase';
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+name));
+ document.querySelectorAll('nav a.tab').forEach(a=>{if(a.dataset.v===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(v==='projects')$('projects').scrollIntoView();}
+addEventListener('hashchange',route);
+
+/* ---------- maths helpers ---------- */
+const R=Math.PI/180, sin=d=>Math.sin(d*R), cos=d=>Math.cos(d*R), tan=d=>Math.tan(d*R), asin=x=>Math.asin(x)/R;
+const f=(x,n=2)=>(Math.round(x*10**n)/10**n).toLocaleString('en',{maximumFractionDigits:n});
+
+/* ---------- modes ---------- */
+const MODES={
+ aas:{name:"AAS",title:"Two angles and a non-included side",fields:[["A","Angle A (°)",10,160,40],["B","Angle B (°)",10,160,65],["a","Side a (opposite A)",1,50,12]]},
+ asa:{name:"ASA",title:"Two angles and the included side",fields:[["A","Angle A (°)",10,160,50],["B","Angle B (°)",10,160,60],["c","Side c (between A and B)",1,50,14]]},
+ ssa:{name:"SSA (ambiguous)",title:"Two sides and a non-included angle",fields:[["A","Angle A (°)",5,170,35],["a","Side a (opposite A)",1,50,9],["b","Side b",1,50,13]]},
+ area:{name:"Area",title:"Area from two sides and the included angle",fields:[["a","Side a",1,50,10],["b","Side b",1,50,14],["C","Angle C between a and b (°)",5,175,40]]},
+ height:{name:"Height (elevation)",title:"Building height from an angle of elevation",fields:[["t","Angle of elevation θ (°)",1,85,38],["d","Distance to the building (m)",1,200,30],["h","Eye height (m)",0,3,1.5]]},
+ depr:{name:"Distance (depression)",title:"Distance from an angle of depression",fields:[["t","Angle of depression θ (°)",1,85,25],["H","Height of lookout (m)",1,300,45]]}
+};
+const PRESETS={
+ aas:[["Textbook style",{A:40,B:65,a:12}],["Lighthouse",{A:28,B:110,a:20}]],
+ asa:[["Bridge survey",{A:50,B:60,c:14}],["Two towers",{A:35,B:75,c:30}]],
+ ssa:[["Two triangles",{A:35,a:9,b:13}],["One triangle",{A:35,a:15,b:13}],["No triangle",{A:35,a:6,b:13}]],
+ area:[["Garden plot",{a:10,b:14,C:40}],["Roof panel",{a:8,b:8,C:120}]],
+ height:[["School building",{t:38,d:30,h:1.5}],["Flagpole",{t:52,d:12,h:1.6}],["Tall tower",{t:63,d:120,h:1.5}]],
+ depr:[["Cliff to boat",{t:25,H:45}],["Plane landing",{t:6,H:300}]]
+};
+let mode='ssa', vals={}, pick=0;
+for(const k in MODES)vals[k]=Object.fromEntries(MODES[k].fields.map(x=>[x[0],x[4]]));
+
+$('modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button data-mode="${k}">${m.name}</button>`).join('');
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;pick=0;build()}});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;Object.assign(vals[mode],PRESETS[mode][+b.dataset.p][1]);pick=0;build()});
+$('sw').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){pick=+b.dataset.s;solve()}});
+
+function build(){
+ const m=MODES[mode];
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ $('presets').innerHTML=PRESETS[mode].map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
+ $('inputs').innerHTML=`<h3>${m.title}</h3>`+m.fields.map(([k,l,mn,mx])=>`<div class="fld"><label for="r-${mode}-${k}"><b>${l}</b></label>
+  <input type="range" id="r-${mode}-${k}" data-k="${k}" min="${mn}" max="${mx}" step="${mx<=3?0.1:0.5}" value="${vals[mode][k]}">
+  <input type="number" id="n-${mode}-${k}" data-k="${k}" min="${mn}" max="${mx}" step="any" value="${vals[mode][k]}" aria-label="${l}"></div>`).join('');
+ solve();
+}
+$('inputs').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(isNaN(v))return;
+ vals[mode][k]=v;const other=$((e.target.type==='range'?'n-':'r-')+mode+'-'+k);if(other)other.value=v;pick=0;solve()});
+
+function res(items){$('res').innerHTML=items.map(([l,v])=>`<div><span>${l}</span><strong>${v}</strong></div>`).join('')}
+function steps(list){$('steps').innerHTML=list.map(s=>`<li>${s}</li>`).join('')}
+function status(t,ok){$('status').innerHTML=t?`<div class="status${ok?' ok':''}">${t}</div>`:''}
+const M=s=>`<span class="math">${s}</span>`;
+
+function solve(){
+ const v=vals[mode]; $('sw').innerHTML='';
+ if(mode==='aas'||mode==='asa'){
+  const {A,B}=v, C=180-A-B;
+  if(C<=0){status(`A + B = ${f(A+B)}° which is not less than 180°, so no triangle exists.`);steps([`Angles of a triangle add to 180°: ${M(`C = 180° − ${f(A)}° − ${f(B)}° = ${f(C)}°`)}`]);res([]);drawNone();return}
+  let a,b,c,st=[`Find the third angle: ${M(`C = 180° − ${f(A)}° − ${f(B)}° = ${f(C)}°`)}`];
+  if(mode==='aas'){a=v.a;b=a*sin(B)/sin(A);c=a*sin(C)/sin(A);
+   st.push(`Law of Sines: ${M('a / sin A = b / sin B = c / sin C')}`,
+   `Side b: ${M(`b = a·sin B / sin A = ${f(a)}·sin ${f(B)}° / sin ${f(A)}° = ${f(b)}`)}`,
+   `Side c: ${M(`c = a·sin C / sin A = ${f(a)}·sin ${f(C)}° / sin ${f(A)}° = ${f(c)}`)}`)}
+  else{c=v.c;a=c*sin(A)/sin(C);b=c*sin(B)/sin(C);
+   st.push(`Law of Sines: ${M('a / sin A = b / sin B = c / sin C')}`,
+   `Side a: ${M(`a = c·sin A / sin C = ${f(c)}·sin ${f(A)}° / sin ${f(C)}° = ${f(a)}`)}`,
+   `Side b: ${M(`b = c·sin B / sin C = ${f(c)}·sin ${f(B)}° / sin ${f(C)}° = ${f(b)}`)}`)}
+  const area=.5*a*b*sin(C); st.push(`Area: ${M(`½·a·b·sin C = ½·${f(a)}·${f(b)}·sin ${f(C)}° = ${f(area)}`)} square units`);
+  status(`${mode.toUpperCase()} always gives exactly one triangle.`,true);steps(st);
+  res([["Angle C",f(C)+"°"],["Side a",f(a)],["Side b",f(b)],["Side c",f(c)],["Area",f(area)],["Perimeter",f(a+b+c)]]);
+  drawTri(A,B,C,a,b,c,mode==='aas'?['A','B','a']:['A','B','c']);return}
+ if(mode==='ssa'){
+  const {A,a,b}=v, s=b*sin(A)/a, hgt=b*sin(A);
+  const st=[`Height from C to side c: ${M(`h = b·sin A = ${f(b)}·sin ${f(A)}° = ${f(hgt)}`)}`,
+   `Law of Sines for B: ${M(`sin B = b·sin A / a = ${f(b)}·sin ${f(A)}° / ${f(a)} = ${f(s,4)}`)}`];
+  let sols=[];
+  if(s>1+1e-9){st.push(`sin B cannot be more than 1, so ${M('a < h')}: side a is too short to reach the base.`)}
+  else{const B1=asin(Math.min(1,s));const B2=180-B1;
+   if(A+B1<180)sols.push(B1);
+   if(Math.abs(B2-B1)>1e-6&&A+B2<180)sols.push(B2);
+   st.push(`Calculator gives ${M(`B = sin⁻¹(${f(s,4)}) = ${f(B1)}°`)}. The other angle with the same sine is ${M(`180° − ${f(B1)}° = ${f(B2)}°`)}.`,
+    `Check each: ${M(`A + B < 180°`)}? ${f(A)}° + ${f(B1)}° ${A+B1<180?'✓':'✗'}${Math.abs(B2-B1)>1e-6?`, ${f(A)}° + ${f(B2)}° ${A+B2<180?'✓':'✗'}`:''}`)}
+  const rule=A<90?`A is acute: compare a = ${f(a)} with h = ${f(hgt)} and b = ${f(b)}. `:`A is obtuse: compare a = ${f(a)} with b = ${f(b)}. `;
+  if(!sols.length){status(rule+'No triangle exists.');steps(st);res([["Triangles","0"],["h = b·sin A",f(hgt)]]);drawSSA(A,a,b,hgt);return}
+  status(rule+(sols.length===2?'Two different triangles fit. Switch between them below.':'Exactly one triangle fits.'),true);
+  if(sols.length===2)$('sw').innerHTML=sols.map((B,i)=>`<button data-s="${i}" aria-pressed="${i===pick}" class="${i===pick?'pri':''}">Triangle ${i+1} (B = ${f(B)}°)</button>`).join('');
+  const B=sols[Math.min(pick,sols.length-1)],C=180-A-B,c=a*sin(C)/sin(A),area=.5*a*b*sin(C);
+  st.push(`For B = ${f(B)}°: ${M(`C = 180° − ${f(A)}° − ${f(B)}° = ${f(C)}°`)}`,
+   `${M(`c = a·sin C / sin A = ${f(a)}·sin ${f(C)}° / sin ${f(A)}° = ${f(c)}`)}`,
+   `Area: ${M(`½·a·b·sin C = ${f(area)}`)} square units`);
+  steps(st);res([["Triangles",String(sols.length)],["Angle B",f(B)+"°"],["Angle C",f(C)+"°"],["Side c",f(c)],["Area",f(area)],["h = b·sin A",f(hgt)]]);
+  drawTri(A,B,C,a,b,c,['A','a','b'],sols.length===2?{alt:sols[1-Math.min(pick,1)]}:null);return}
+ if(mode==='area'){
+  const {a,b,C}=v,area=.5*a*b*sin(C),c=Math.sqrt(a*a+b*b-2*a*b*cos(C));
+  const A=asin(Math.min(1,a*sin(C)/c));let AA=A; if(a*a>b*b+c*c)AA=180-A; const B=180-C-AA;
+  steps([`Formula: ${M('Area = ½·a·b·sin C')} (C is the angle between a and b)`,
+   `Substitute: ${M(`½·${f(a)}·${f(b)}·sin ${f(C)}°`)}`,`${M(`= ½·${f(a*b)}·${f(sin(C),4)} = ${f(area)}`)} square units`,
+   `Why: the height on side a is ${M(`b·sin C = ${f(b*sin(C))}`)}, and area = ½ × base × height.`]);
+  status('Two sides and the included angle fix one triangle.',true);
+  res([["Area",f(area)],["Height b·sin C",f(b*sin(C))],["Side c (drawing)",f(c)]]);
+  drawTri(AA,B,C,a,b,c,['a','b','C']);return}
+ if(mode==='height'){
+  const {t,d,h}=v,x=d*tan(t),H=x+h;
+  steps([`The sight line, the level line and the building make a right triangle.`,
+   `${M('tan θ = opposite / adjacent = x / d')}`,`${M(`x = d·tan θ = ${f(d)}·tan ${f(t)}° = ${f(x)} m`)}`,
+   `Add your eye height: ${M(`H = x + ${f(h)} = ${f(H)} m`)}`,`Line of sight length: ${M(`d / cos θ = ${f(d/cos(t))} m`)}`]);
+  status('Real-life use: measure θ with a straw-and-protractor clinometer or a phone clinometer app, pace out d, then enter both here.',true);
+  res([["Building height",f(H)+" m"],["Rise above eyes",f(x)+" m"],["Sight line",f(d/cos(t))+" m"]]);
+  if(!$('clino')){$('inputs').insertAdjacentHTML('beforeend',`<div id="clino" class="status ok" style="display:grid;gap:8px"><b>Phone clinometer</b><span style="font-size:14px">Lay the phone screen-up, aim its top edge at the top of the building, and tilt it up until the top edge lines up. Then press Lock.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="cgo" class="pri">Start sensor</button><button id="clock" disabled>Lock angle</button></div><strong id="cread" style="font-size:28px;font-weight:500">–</strong></div>`)}
+  drawHeight(t,d,h,H,false);return}
+ if(mode==='depr'){
+  const {t,H}=v,d=H/tan(t);
+  steps([`The angle of depression from the top equals the angle of elevation from the ground (alternate angles).`,
+   `${M('tan θ = H / d')}`,`${M(`d = H / tan θ = ${f(H)} / tan ${f(t)}° = ${f(d)} m`)}`,`Line of sight: ${M(`H / sin θ = ${f(H/sin(t))} m`)}`]);
+  status('Example: a lifeguard on a tower spots a swimmer below the horizon.',true);
+  res([["Horizontal distance",f(d)+" m"],["Line of sight",f(H/sin(t))+" m"]]);
+  drawHeight(t,d,0,H,true);return}
+}
+
+/* ---------- phone clinometer ---------- */
+let live=null,listening=false;
+function onTilt(e){if(e.beta==null)return;live=Math.max(1,Math.min(85,Math.abs(e.beta)));const r=$('cread');if(r)r.textContent=f(live,1)+'°';const l=$('clock');if(l)l.disabled=false}
+document.addEventListener('click',async e=>{
+ if(e.target.id==='cgo'){try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const ok=await DeviceOrientationEvent.requestPermission();if(ok!=='granted')throw 0}
+  if(!listening){addEventListener('deviceorientation',onTilt);listening=true}$('cread').textContent='Tilt the phone…';
+  setTimeout(()=>{if(live==null&&$('cread'))$('cread').textContent='No tilt sensor found. Type the angle instead.'},2500)}catch(_){$('cread').textContent='Sensor permission was refused. Type the angle instead.'}}
+ if(e.target.id==='clock'&&live!=null){vals.height.t=Math.round(live*10)/10;const keep=$('clino');build()}
+});
+/* ---------- drawing ---------- */
+const W=600,Hh=400,pad=56, ACC='#ff4f00', INK='currentColor';
+const fig=$('fig');
+function drawNone(){fig.innerHTML=`<text x="300" y="200" text-anchor="middle" font-size="20" fill="${ACC}">No triangle</text>`}
+function fit(pts){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys);
+ const s=Math.min((W-2*pad)/(mxx-mnx||1),(Hh-2*pad)/(mxy-mny||1));const ox=(W-(mxx-mnx)*s)/2,oy=(Hh-(mxy-mny)*s)/2;
+ return p=>[ox+(p[0]-mnx)*s,Hh-(oy+(p[1]-mny)*s)]}
+function arc(P,Q1,Q2,r,col,lab,given){const a1=Math.atan2(Q1[1]-P[1],Q1[0]-P[0]),a2=Math.atan2(Q2[1]-P[1],Q2[0]-P[0]);
+ let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+ const e=[P[0]+r*Math.cos(a1+d),P[1]+r*Math.sin(a1+d)],s=[P[0]+r*Math.cos(a1),P[1]+r*Math.sin(a1)],m=a1+d/2;
+ return `<path d="M${s} A${r} ${r} 0 0 ${d>0?1:0} ${e}" fill="none" stroke="${col}" stroke-width="${given?3:2}"/>
+ <text x="${P[0]+(r+20)*Math.cos(m)}" y="${P[1]+(r+20)*Math.sin(m)+5}" text-anchor="middle" font-size="15" fill="${col}" font-weight="${given?700:400}">${lab}</text>`}
+function drawTri(A,B,C,a,b,c,given,extra){
+ const pA=[0,0],pB=[c,0],pC=[b*cos(A),b*sin(A)];let pts=[pA,pB,pC];
+ let alt=null;if(extra){const B2=extra.alt,C2=180-A-B2,c2=a*sin(C2)/sin(A);alt=[c2,0];pts.push(alt)}
+ const T=fit(pts),[X,Y,Z]=pts.map(T);const g=k=>given.includes(k);
+ const col=k=>g(k)?ACC:INK, mid=(P,Q)=>[(P[0]+Q[0])/2,(P[1]+Q[1])/2];
+ const cen=[(X[0]+Y[0]+Z[0])/3,(X[1]+Y[1]+Z[1])/3];
+ const off=(P,Q,t)=>{const m=mid(P,Q),dx=m[0]-cen[0],dy=m[1]-cen[1],L=Math.hypot(dx,dy)||1;return [m[0]+dx/L*22,m[1]+dy/L*22+5]};
+ const side=(P,Q,k,v)=>{const o=off(P,Q);return `<line x1="${P[0]}" y1="${P[1]}" x2="${Q[0]}" y2="${Q[1]}" stroke="${col(k)}" stroke-width="${g(k)?5:3}" stroke-linecap="round"/><text x="${o[0]}" y="${o[1]}" text-anchor="middle" font-size="15" fill="${col(k)}" font-weight="${g(k)?700:400}">${k} = ${f(v)}</text>`};
+ const vl=(P,l)=>{const dx=P[0]-cen[0],dy=P[1]-cen[1],L=Math.hypot(dx,dy)||1;return `<circle cx="${P[0]}" cy="${P[1]}" r="5" fill="${INK}"/><text x="${P[0]+dx/L*20}" y="${P[1]+dy/L*20+6}" text-anchor="middle" font-size="18" font-weight="700" fill="${INK}">${l}</text>`};
+ let s='';
+ if(alt){const Q=T(alt);s+=`<line x1="${Z[0]}" y1="${Z[1]}" x2="${Q[0]}" y2="${Q[1]}" stroke="#0d5bd7" stroke-width="2" stroke-dasharray="6 6" opacity=".7"/><circle cx="${Q[0]}" cy="${Q[1]}" r="4" fill="#0d5bd7" opacity=".7"/><text x="${Q[0]}" y="${Q[1]+24}" text-anchor="middle" font-size="13" fill="#0d5bd7">other B</text>`;
+  const r=Math.hypot(Z[0]-X[0],Z[1]-X[1])*a/b;s+=`<circle cx="${Z[0]}" cy="${Z[1]}" r="${r}" fill="none" stroke="#0d5bd7" stroke-width="1" stroke-dasharray="3 5" opacity=".5"/>`}
+ s+=side(Y,Z,'a',a)+side(X,Z,'b',b)+side(X,Y,'c',c);
+ s+=arc(X,Y,Z,30,col('A'),f(A)+'°',g('A'))+arc(Y,Z,X,30,col('B'),f(B)+'°',g('B'))+arc(Z,X,Y,30,col('C'),f(C)+'°',g('C'));
+ s+=vl(X,'A')+vl(Y,'B')+vl(Z,'C');
+ s+=`<text x="12" y="24" font-size="13" fill="${ACC}">orange = given</text>`;
+ fig.innerHTML=s}
+function drawSSA(A,a,b,h){const pA=[0,0],pC=[b*cos(A),b*sin(A)],L=Math.max(b*1.4,b*cos(A)+a+2);const T=fit([pA,pC,[L,0],[Math.min(0,pC[0]-a),0]]);
+ const X=T(pA),Z=T(pC),E=T([L,0]),F=T([pC[0],0]);const sc=Math.hypot(Z[0]-X[0],Z[1]-X[1])/b;
+ fig.innerHTML=`<line x1="${X[0]}" y1="${X[1]}" x2="${E[0]}" y2="${E[1]}" stroke="currentColor" stroke-width="2"/>
+ <line x1="${X[0]}" y1="${X[1]}" x2="${Z[0]}" y2="${Z[1]}" stroke="${ACC}" stroke-width="5"/>
+ <line x1="${Z[0]}" y1="${Z[1]}" x2="${F[0]}" y2="${F[1]}" stroke="#0d5bd7" stroke-dasharray="5 5" stroke-width="2"/>
+ <circle cx="${Z[0]}" cy="${Z[1]}" r="${a*sc}" fill="none" stroke="${ACC}" stroke-width="2" stroke-dasharray="8 6"/>
+ <text x="${F[0]+8}" y="${(Z[1]+F[1])/2}" font-size="15" fill="#0d5bd7">h = ${f(h)}</text>
+ <text x="${Z[0]}" y="${Z[1]-14}" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">C</text>
+ <text x="${X[0]-6}" y="${X[1]+22}" font-size="18" font-weight="700" fill="currentColor">A</text>
+ <text x="300" y="${Hh-14}" text-anchor="middle" font-size="15" fill="${ACC}">Side a = ${f(a)} swings from C but never reaches the base</text>`}
+function drawHeight(t,d,h,H,dep){
+ const L=d, sx=(W-2*pad-150)/Math.max(L,1), sy=(Hh-2*pad)/Math.max(H,1), s=Math.min(sx,sy);
+ const gx=pad, gy=Hh-pad, bx=gx+L*s, top=gy-H*s, eye=gy-h*s;
+ let o=`<line x1="10" y1="${gy}" x2="${W-10}" y2="${gy}" stroke="currentColor" stroke-width="2"/>`;
+ if(!dep){
+  o+=`<rect x="${bx}" y="${top}" width="40" height="${H*s}" fill="none" stroke="currentColor" stroke-width="2.5"/>
+  <line x1="${gx}" y1="${gy}" x2="${gx}" y2="${eye}" stroke="#0d5bd7" stroke-width="4"/><circle cx="${gx}" cy="${eye-6}" r="6" fill="#0d5bd7"/>
+  <line x1="${gx}" y1="${eye}" x2="${bx}" y2="${top}" stroke="${ACC}" stroke-width="3" stroke-dasharray="8 5"/>
+  <line x1="${gx}" y1="${eye}" x2="${bx}" y2="${eye}" stroke="currentColor" stroke-dasharray="4 4"/>
+  ${arc([gx,eye],[bx,eye],[bx,top],46,ACC,'θ = '+f(t)+'°',true)}
+  <text x="${(gx+bx)/2}" y="${gy+24}" text-anchor="middle" font-size="15">d = ${f(d)} m</text>
+  <text x="${bx+50}" y="${(top+gy)/2}" font-size="16" font-weight="700" fill="${ACC}">H = ${f(H)} m</text>
+  <text x="${gx+8}" y="${(eye+gy)/2+5}" font-size="13" fill="#0d5bd7">eye ${f(h)} m</text>`}
+ else{
+  o+=`<rect x="${gx-40}" y="${top}" width="40" height="${H*s}" fill="none" stroke="currentColor" stroke-width="2.5"/>
+  <circle cx="${bx}" cy="${gy-6}" r="6" fill="#0d5bd7"/>
+  <line x1="${gx}" y1="${top}" x2="${bx}" y2="${gy}" stroke="${ACC}" stroke-width="3" stroke-dasharray="8 5"/>
+  <line x1="${gx}" y1="${top}" x2="${W-10}" y2="${top}" stroke="currentColor" stroke-dasharray="4 4"/>
+  ${arc([gx,top],[bx,top],[bx,gy],46,ACC,'θ = '+f(t)+'°',true)}
+  <text x="${(gx+bx)/2}" y="${gy+24}" text-anchor="middle" font-size="16" font-weight="700" fill="${ACC}">d = ${f(d)} m</text>
+  <text x="${gx-48}" y="${(top+gy)/2}" text-anchor="end" font-size="15">H = ${f(H)} m</text>`}
+ fig.innerHTML=o}
+
+/* ---------- boot ---------- */
+renderCards();
+const mq=qrURL(PAGE_URL);if(mq)$('mainqrimg').src=mq;else $('mainqr').style.display='none';
+let hot=null;try{hot=window.claude?.hot||null}catch(e){}
+const start=d=>{if(d&&d.vals){for(const k in d.vals)Object.assign(vals[k]||{},d.vals[k]);mode=d.mode||mode}build();route()};
+try{hot?.snapshot?.(()=>({vals,mode}))}catch(e){}
+try{start(hot?.data??{})}catch(e){mode='ssa';build();route()}
+}
+</script>
+</body>
+</html>
